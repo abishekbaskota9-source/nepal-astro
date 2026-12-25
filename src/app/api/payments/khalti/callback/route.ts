@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
   try {
     if (!pidx || !/^[0-9a-f-]{36}$/i.test(orderId)) return resultUrl("verification-pending");
-    const { serviceKey } = requirePaymentConfig();
+    requirePaymentConfig();
     const rows = await supabaseAdmin<Payment[]>(
       `payments?select=id,booking_id,amount_npr,provider_reference,status&id=eq.${orderId}&provider=eq.khalti&limit=1`,
     );
