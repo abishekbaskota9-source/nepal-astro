@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "A valid bookingId is required." }, { status: 400 });
     }
 
-    const { serviceKey } = requirePaymentConfig();
+    requirePaymentConfig();
     const bookings = await supabaseAdmin<Booking[]>(
       `bookings?select=id,booking_code,customer_id,status,amount_npr&id=eq.${bookingId}&customer_id=eq.${user.id}&limit=1`,
     );
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     if (booking.status !== "pending") {
       return NextResponse.json({ error: "Only pending bookings can be paid." }, { status: 409 });
     }
-    if (!Number.isSafeInteger(Number(booking.amount_npr)) || Number(booking.amount_npr) < 10) {
+    if (!Number.isSafeInteger(Number(booking.amount_npr)) || Number(booking.amount_npr) <= 10) {
       return NextResponse.json({ error: "Booking amount must be at least NPR 10." }, { status: 400 });
     }
 
