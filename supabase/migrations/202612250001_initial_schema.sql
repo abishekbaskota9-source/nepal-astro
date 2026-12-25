@@ -45,6 +45,30 @@ create table if not exists public.user_roles (
   unique(user_id, role)
 );
 
+-- Create a profile and least-privilege customer role for every new Auth user.
+create or replace function public.handle_new_auth_user()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  insert into public.profiles (id, full_name, preferred_language)
+  values (
+    new.id,
+    nullif(new.raw_user_meta_data ->> 'full_name', ''),
+    case when new.raw_user_meta_data ->> 'preferred_language' = 'en' then 'en' else 'ne' end
+  )
+  on conflict (id) do nothing;
+
+  insert into public.user_roles (user_id, role)
+  values (new.id, 'customer'::public.app_role)
+  on conflict (user_id, role) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_auth_user();
+
 create or replace function public.has_role(target_user uuid, target_role public.app_role)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
@@ -339,7 +363,7 @@ create policy "bookings_customer_astrologer_admin_read" on public.bookings for s
   or exists (select 1 from public.astrologers a where a.id = astrologer_id and a.profile_id = auth.uid())
 );
 create policy "bookings_customer_create" on public.bookings for insert to authenticated with check (customer_id = auth.uid());
-create policy "bookings_customer_cancel_or_admin_update" on public.bookings for update to authenticated using (customer_id = auth.uid() or public.is_admin()) with check (customer_id = auth.uid() or public.is_admin());
+create policy "bookings_admin_update_only" on public.bookings for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create policy "payments_customer_or_admin_read" on public.payments for select to authenticated using (customer_id = auth.uid() or public.is_admin());
 create policy "reports_customer_or_admin_read" on public.astrology_reports for select to authenticated using (customer_id = auth.uid() or public.is_admin());
@@ -372,8 +396,11 @@ create policy "panchang_admin_manage" on public.panchang_records for all to auth
 
 grant usage on schema public to anon, authenticated;
 grant select on public.services, public.horoscope_content, public.panchang_records to anon, authenticated;
-grant select, insert, update on public.profiles, public.birth_profiles, public.bookings, public.astrology_reports, public.notifications, public.corporate_clients to authenticated;
+grant select, insert, update on public.profiles, public.birth_profiles, public.notifications, public.corporate_clients to authenticated;
+grant select, insert on public.bookings to authenticated;
+grant select on public.astrology_reports to authenticated;
 grant select on public.astrologers, public.user_roles, public.payments, public.consultations, public.coupons, public.coupon_redemptions, public.audit_logs, public.corporate_bookings to authenticated;
-grant select, insert, update, delete on public.user_roles, public.astrologers, public.services, public.bookings, public.payments, public.astrology_reports, public.consultations, public.coupons, public.coupon_redemptions, public.notifications, public.audit_logs, public.corporate_clients, public.corporate_bookings, public.horoscope_content, public.panchang_records to authenticated;
+grant insert, update, delete on public.user_roles, public.astrologers, public.services, public.payments, public.astrology_reports, public.consultations, public.coupons, public.coupon_redemptions, public.audit_logs, public.corporate_bookings, public.horoscope_content, public.panchang_records to authenticated;
+grant update, delete on public.bookings to authenticated;
 
 -- Intentionally no public policies for payments/audit logs and no client-side payment success updates.
