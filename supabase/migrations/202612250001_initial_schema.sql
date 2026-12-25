@@ -367,7 +367,6 @@ create policy "bookings_admin_update_only" on public.bookings for update to auth
 
 create policy "payments_customer_or_admin_read" on public.payments for select to authenticated using (customer_id = auth.uid() or public.is_admin());
 create policy "reports_customer_or_admin_read" on public.astrology_reports for select to authenticated using (customer_id = auth.uid() or public.is_admin());
-create policy "reports_customer_create" on public.astrology_reports for insert to authenticated with check (customer_id = auth.uid());
 create policy "consultations_booking_parties_read" on public.consultations for select to authenticated using (
   public.is_admin()
   or exists (select 1 from public.bookings b where b.id = booking_id and b.customer_id = auth.uid())
@@ -400,7 +399,7 @@ grant select, insert, update on public.profiles, public.birth_profiles, public.n
 grant select, insert on public.bookings to authenticated;
 grant select on public.astrology_reports to authenticated;
 grant select on public.astrologers, public.user_roles, public.payments, public.consultations, public.coupons, public.coupon_redemptions, public.audit_logs, public.corporate_bookings to authenticated;
-grant insert, update, delete on public.user_roles, public.astrologers, public.services, public.payments, public.astrology_reports, public.consultations, public.coupons, public.coupon_redemptions, public.audit_logs, public.corporate_bookings, public.horoscope_content, public.panchang_records to authenticated;
+grant insert, update, delete on public.user_roles, public.astrologers, public.services, public.consultations, public.coupons, public.coupon_redemptions, public.audit_logs, public.corporate_bookings, public.horoscope_content, public.panchang_records to authenticated;
 grant update, delete on public.bookings to authenticated;
 
 -- Intentionally no public policies for payments/audit logs and no client-side payment success updates.
