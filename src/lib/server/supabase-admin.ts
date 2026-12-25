@@ -34,7 +34,7 @@ export async function supabaseAdmin<T>(
 }
 
 export async function getAuthenticatedUser(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const { url, publishableKey } = requirePaymentConfig();
   const response = await fetch(`${url}/auth/v1/user`, {
