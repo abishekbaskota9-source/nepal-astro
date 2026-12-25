@@ -83,3 +83,13 @@ Do not paste service-role keys into GitHub or browser code. Keep them only in Ve
 - No fake users, payments, bookings, horoscope readings or calculated Kundali data are seeded.
 - Payment rows and astrology report results must be written by trusted server-side verified workflows; the browser cannot mark a payment successful.
 - eSewa/Khalti/Fonepay credentials and Vedic astrology provider credentials are still required before those integrations can be activated.
+
+
+## Backend payment API (Khalti — sandbox-first)
+
+- `POST /api/payments/khalti/initiate` requires a Supabase access token and an existing pending booking owned by that user. The server reads the payable amount from the database; the browser cannot set the amount.
+- `GET /api/payments/khalti/callback` performs Khalti's server-side lookup and checks the pidx and exact amount before an atomic database function marks the payment successful and confirms the booking.
+- `/payment/result` displays the verification result. A browser redirect alone is never treated as proof of payment.
+- Required server environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `KHALTI_SECRET_KEY`, `KHALTI_ENV=sandbox`.
+- Apply the updated Supabase migration before testing. Use Khalti sandbox merchant keys from https://develop-admin.khalti.com; do not use live keys until merchant KYC and test transactions are approved.
+- This API does not create bookings, authenticate customers in the UI, or enable live payments by itself. Those phases and real merchant credentials remain prerequisites.
