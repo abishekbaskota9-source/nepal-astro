@@ -57,3 +57,29 @@ Import this repository into Vercel, configure environment variables as later pha
 
 ## Current status
 Phase 1 source scaffold committed. A live build, preview deployment, custom domain, API integration and production readiness have not yet been verified.
+
+
+## Database foundation (Phase 2 — schema prepared)
+
+The first Supabase migration is at `supabase/migrations/202612250001_initial_schema.sql`.
+It defines profiles and role-based access, astrologers, birth profiles, services, bookings, payments, astrology reports, consultations, coupons/redemptions, notifications, audit logs, corporate clients/bookings, horoscope content and Panchang records. It enables Row-Level Security and creates a least-privilege customer profile when a Supabase Auth user registers.
+
+### Apply to the actual Supabase project
+
+1. Create/open the NEPAL ASTRO Supabase project.
+2. Copy `.env.example` to `.env.local` and set the public project URL and anon key.
+3. Install the Supabase CLI, then authenticate and link the project:
+   `npx supabase login`
+   `npx supabase link --project-ref YOUR_PROJECT_REF`
+4. Review the migration, then apply:
+   `npx supabase db push`
+5. Confirm the migration in Supabase SQL Editor and test RLS with customer, astrologer and admin test accounts.
+
+Do not paste service-role keys into GitHub or browser code. Keep them only in Vercel server-side environment variables. Create the first admin role manually from a trusted SQL Editor session after the owner account exists; never expose public admin registration.
+
+### Important boundaries
+
+- Schema is committed, but is not yet applied to a live database because no NEPAL ASTRO Supabase project credentials/project reference have been supplied.
+- No fake users, payments, bookings, horoscope readings or calculated Kundali data are seeded.
+- Payment rows and astrology report results must be written by trusted server-side verified workflows; the browser cannot mark a payment successful.
+- eSewa/Khalti/Fonepay credentials and Vedic astrology provider credentials are still required before those integrations can be activated.
