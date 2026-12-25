@@ -1,26 +1,26 @@
 import "server-only";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export function requirePaymentConfig() {
-  if (!supabaseUrl || !serviceKey || !anonKey) {
-    throw new Error("Payment backend is not configured. Set Supabase URL, anon key and service role key.");
+  if (!supabaseUrl || !secretKey || !publishableKey) {
+    throw new Error("Payment backend is not configured. Set Supabase URL, publishable key and server-only secret key.");
   }
-  return { url: supabaseUrl.replace(/\/$/, ""), serviceKey, anonKey };
+  return { url: supabaseUrl.replace(/\/$/, ""), secretKey, publishableKey };
 }
 
 export async function supabaseAdmin<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const { url, serviceKey } = requirePaymentConfig();
+  const { url, secretKey } = requirePaymentConfig();
   const response = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
     headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
+      apikey: secretKey,
+      Authorization: `Bearer ${secretKey}`,
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
     },
@@ -34,11 +34,11 @@ export async function supabaseAdmin<T>(
 }
 
 export async function getAuthenticatedUser(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!token) return null;
-  const { url, anonKey } = requirePaymentConfig();
+  const { url, publishableKey } = requirePaymentConfig();
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+    headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
   if (!response.ok) return null;
