@@ -403,3 +403,56 @@ grant insert, update, delete on public.user_roles, public.astrologers, public.se
 grant update, delete on public.bookings to authenticated;
 
 -- Intentionally no public policies for payments/audit logs and no client-side payment success updates.
+
+
+-- Atomically finalize a Khalti payment only after the server-side lookup confirms it.
+create or replace function public.finalize_khalti_payment(
+  p_payment_id uuid,
+  p_pidx text,
+  p_transaction_id text,
+  p_amount_paisa bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_payment public.payments%rowtype;
+begin
+  select * into v_payment
+  from public.payments
+  where id = p_payment_id
+    and provider = 'khalti'
+    and provider_reference = p_pidx
+  for update;
+
+  if not found then
+    raise exception 'Payment not found';
+  end if;
+
+  if v_payment.status = 'succeeded' then
+    return;
+  end if;
+
+  if v_payment.amount_npr * 100 <> p_amount_paisa then
+    raise exception 'Payment amount mismatch';
+  end if;
+
+  update public.payments
+  set status = 'succeeded',
+      provider_transaction_id = p_transaction_id,
+      verified_at = now(),
+      updated_at = now()
+  where id = p_payment_id;
+
+  update public.bookings
+  set status = 'confirmed',
+      updated_at = now()
+  where id = v_payment.booking_id
+    and status = 'pending';
+end;
+$$;
+
+revoke all on function public.finalize_khalti_payment(uuid, text, text, bigint) from public, anon, authenticated;
+grant execute on function public.finalize_khalti_payment(uuid, text, text, bigint) to service_role;
